@@ -16,7 +16,7 @@ This is a collection of tools for manipulating digital negatives and Photoshop t
 - `linearize` - Create linearization curves from calibration data
 - `plot` - Visualize curves using gnuplot
 - `apply` - Apply curves to images
-- `[dither](dither)` - A command-line image dithering tool. ( Feature tour [here](dither/doc/dither-tour.built.html) )
+- [dither](dither) - A command-line image dithering tool. ( Feature tour [here](dither/doc/dither-tour.built.html) )
 
 ## Screenshots
 
