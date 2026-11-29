@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="{{ site.lang | default: 'en' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if page.title and page.title != site.title %}{{ page.title }} · {% endif %}{{ site.title }}</title>
+  {% if page.description or site.description %}<meta name="description" content="{{ page.description | default: site.description | strip_html | escape }}">{% endif %}
+  <link rel="stylesheet" href="{{ '/assets/dn-tools.css' | relative_url }}">
+</head>
+<body>
+<div class="wrap">
+
+<header class="site-head">
+  <p class="eyebrow"><a href="{{ '/' | relative_url }}">{{ site.title }}</a></p>
+  {% if page.lede %}<p class="lede">{{ page.lede }}</p>{% elsif site.description and page.url == '/' %}<p class="lede">{{ site.description }}</p>{% endif %}
+</header>
+
+<hr class="strip">
+
+<main class="content">
+{{ content }}
+</main>
+
+<footer class="site-foot">
+  <span>{{ site.title }}{% if site.footer %} — {{ site.footer }}{% endif %}</span>
+  {% if site.github.repository_url %}<a href="{{ site.github.repository_url }}">source</a>{% endif %}
+</footer>
+
+</div>
+</body>
+</html>

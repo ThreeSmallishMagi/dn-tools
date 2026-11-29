@@ -214,47 +214,50 @@ def spline_eval(x, coeffs):
     return Y[i] + b[i]*dx + c[i]*dx*dx + d[i]*dx*dx*dx
 
 
+# A curve is a list of (x, y). A *mapping* is one sampled at every integer x over
+# a contiguous domain that covers at least 0..255. The domain may be wider: the
+# inverse of a curve whose output leaves 0..255 is defined outside it, and so is
+# the residual from divide. Only the formats that cannot hold that clamp it, on
+# the way out. DOMAIN_LIMIT stops a pathological curve filling forever.
+DOMAIN_LIMIT = 4096
+
+def merge_duplicate_x(curve):
+    """ One point per integer x, averaging any duplicates """
+    groups = {}
+    for x, y in curve:
+        groups.setdefault(round(x), []).append(y)
+    return [(x, sum(ys) / len(ys)) for x, ys in sorted(groups.items())]
+
+def value_at(mapping, x):
+    """ Value of a mapping at integer x. Mappings need not start at 0. """
+    i = int(x) - int(mapping[0][0])
+    return mapping[max(0, min(len(mapping) - 1, i))][1]
+
+def window(mapping, lo=0, hi=255):
+    """ The lo..hi part of a mapping, for formats that hold only that """
+    return [(x, y) for x, y in mapping if lo <= x <= hi]
+
 def fill_curve(curves):
     """ Fill in the gaps between curve points using a spline interpolation """
     if is_mapping(curves): return curves
     dbg(f"Fill {[len(c) for c in curves]} point curves")
     mappings = []
-    curves = cmd_average(curves,0) # average duplicate x values
     for curve in curves:
+        curve = merge_duplicate_x(curve)
         coeffs = compute_spline_coefficients(curve)
-        mappings.append( [ (i,spline_eval(i, coeffs)) for i in range(256)])
+        lo = max(-DOMAIN_LIMIT, min(0, int(curve[0][0])))
+        hi = min(DOMAIN_LIMIT, max(255, int(curve[-1][0])))
+        mappings.append( [ (i,spline_eval(i, coeffs)) for i in range(lo, hi+1)])
     return mappings
 
 def is_mapping(curves):
-    """ Return True if the x range is the range 0..255 """
-    return ([[x for x,_ in curve] for curve in curves] ==
-           [[x for x in range(256)] for _ in curves])
-
-def unique(curves):
-    return [list(dict.fromkeys(curve)) for curve in curves]
-
-def cmd_average(curves, span=5):
-    """ Average points within span of x """
-    def average_point_x(curve, i, x):
-        y_sum,count = 0,0
-        sp =  min(span, x, 255-x)
-        for cx, cy in curve:
-            if abs(cx - x) <= sp:
-                y_sum += cy
-                count += 1
-        return (x, y_sum / count if count > 0 else curve[i][1])
-
-    def average_point_i(curve, i, x):
-        """ Average points within span of index """
-        start = max(0, i - span)
-        end = min(len(curve), i + span + 1)
-        y_sum = sum(curve[j][1] for j in range(start, end))
-        return (x, y_sum / (end - start))
-
-    dbg(f"Smoothing curves by averaging points within {span} of x ")
-    curves = [sorted(c) for c in curves]
-    return unique([[average_point_x(curve, i, round(x)) for i, (x, _) in enumerate(curve)]
-            for curve in curves])
+    """ True if every curve is sampled at each integer x over a contiguous
+        domain covering at least 0..255 """
+    for curve in curves:
+        xs = [x for x,_ in curve]
+        if not xs or xs[0] > 0 or xs[-1] < 255: return False
+        if xs != list(range(int(xs[0]), int(xs[0]) + len(xs))): return False
+    return True
 
 #-- end curve filling ----------
 

@@ -22,5 +22,9 @@ publish:
 	mkdir -p ${PUBLISH_BASE}/man
 	install -m 644 man/acv.1 man/chart.1 ${PUBLISH_BASE}/man
 	mkdir -p ${PUBLISH_BASE}/examples
-	install -m 644 examples/* ${PUBLISH_BASE}/examples
+	install -m 644 examples/*.* ${PUBLISH_BASE}/examples
+	mkdir -p ${PUBLISH_BASE}/assets
+	install -m 644 assets/* ${PUBLISH_BASE}/assets
+	mkdir -p ${PUBLISH_BASE}/_layouts
+	install -m 644 _layouts/* ${PUBLISH_BASE}/_layouts
 	(cd ${PUBLISH_BASE} && git add -u .)

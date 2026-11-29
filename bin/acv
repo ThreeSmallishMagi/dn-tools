@@ -93,6 +93,7 @@ screen_height = min(rows-5 ,screen_width//2)
 #screen_width  = screen_height*4
 
 MAX_CONTROL_POINTS = 16
+NUDGE = 4   # how far sample_curve may move a control point when refining
 
 # ---------- Utilities ----------
 
@@ -525,44 +526,71 @@ def is_mapping(curves):
         if xs != list(range(int(xs[0]), int(xs[0]) + len(xs))): return False
     return True
 
+def spline_scan(points):
+    """ Evaluate the spline through points at every integer 0..255 in one pass.
+        x only ascends, so the knot index only moves forward. """
+    X, Y, b, c, d = compute_spline_coefficients(points)
+    n, out, i = len(X), [0.0]*256, 0
+    for x in range(256):
+        if x <= X[0]:  out[x] = Y[0];  continue
+        if x >= X[-1]: out[x] = Y[-1]; continue
+        while i < n-2 and x > X[i+1]: i += 1
+        dx = x - X[i]
+        out[x] = Y[i] + b[i]*dx + c[i]*dx*dx + d[i]*dx*dx*dx
+    return out
+
 def sample_curve(curves, n=MAX_CONTROL_POINTS):
     """ Fit a spline with up to n points. Points are added at the points
-        of maximum error. """
+        of maximum error, then nudged to where they do the most good. """
     dbg(f"sample_curve: n={n} {[len(c) for c in curves]}")
     if not is_mapping(curves):
         curves = fill_curve(curves)
 
     new_curves = []
     for curve in curves:
-        sel = {0, 255}
+        ys = [value_at(curve, x) for x in range(256)]
 
+        def worst(sel):
+            """ (error, x) of the point the spline through sel misses by most.
+                The knots are clamped the way write_acv will store them, so the
+                error measured here is the error the file will actually have. """
+            s = spline_scan([(x, clamp(ys[x])) for x in sorted(sel)])
+            return max((abs(ys[x] - s[x]), x) for x in range(256))
+
+        # Pin the ends, then the extremes if there is room for them. A curve whose
+        # output range drifts reads back wrong: the chart reader normalises to the
+        # darkest and lightest patch it can find, so losing the true minimum
+        # rescales everything.
+        fixed = {0, 255}
+        for x in (min(range(256), key=lambda x: ys[x]),
+                  max(range(256), key=lambda x: ys[x])):
+            if len(fixed) < n: fixed.add(x)
+        sel = set(fixed)
         while len(sel) < n:
-            # Build spline from current selected points
-            current_points = [(x, value_at(curve,x)) for x in sorted(sel)]
-            coeffs = compute_spline_coefficients(current_points)
+            err, x = worst(sel)
+            if err == 0 or x in sel: break
+            sel.add(x)
 
-            best_err, best_x = -1, None
+        # Adding at the worst point is a good guess but a poor final placement,
+        # so shuffle each point to the nearby x that lowers the error most. Each
+        # accepted move strictly lowers the error, so this settles on its own;
+        # the round cap is only there to bound the worst case. Real curves take
+        # under 25.
+        best, _ = worst(sel)
+        for _ in range(100):
+            move, moved_to = None, best
+            for x in sorted(sel - fixed):
+                for c in range(max(1, x - NUDGE), min(254, x + NUDGE) + 1):
+                    if c in sel: continue
+                    err, _ = worst((sel - {x}) | {c})
+                    if err < moved_to - 1e-12: move, moved_to = (x, c), err
+            if move is None: break
+            sel = (sel - {move[0]}) | {move[1]}
+            best = moved_to
 
-            # Find point with maximum spline interpolation error
-            for x in range(256):
-                if x not in sel:
-                    actual_y = value_at(curve,x)
-                    spline_y = spline_eval(x, coeffs)
-                    err = abs(actual_y - spline_y)
-
-                    if err > best_err:
-                        best_err = err
-                        best_x = x
-
-            if best_x is None or best_err == 0:
-                break
-
-            sel.add(best_x)
-
-        new_curves.append([(x, value_at(curve,x)) for x in sorted(sel)])
+        new_curves.append([(x, ys[x]) for x in sorted(sel)])
 
     return new_curves
-
 
 def least_squares_line(curve,nonlinear_fraction):
     """ Fit y ≈ offset + slope * x in the least-squares sense.
