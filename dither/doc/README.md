@@ -9,6 +9,7 @@ covers and what the others cover, so none of them repeats another.
 
 | file | question it answers |
 |---|---|
+| [dither-tour-built.html](dither-tour.built.html) | *What's new in this release?* An illustrated overview of the new features in the grain mask release. |
 | [GLOSSARY.md](GLOSSARY.md) | *What does this word mean?* Every term of art in one alphabetical list, each entry readable on its own, every acronym written out. The other files link here rather than redefining. |
 | [DESIGN.md](DESIGN.md) | *Why is it built this way?* What the program is for, the decisions that shape it, and what is still unsolved. Carries the [References](DESIGN.md#references) — every paper and web source the implementation draws on. |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | *What is it built out of?* The module map, the dependency graph, the load-bearing abstractions, and the record of structural problems with what was done about each. |
@@ -63,6 +64,13 @@ for each figure. [tour/build.sh](tour/build.sh) makes every figure with the curr
 from the shipped films installed and calibrated in a private config, and writes the
 self-contained page to its work directory (`/tmp/dither-tour` by default). It is the page
 to republish whenever an option or a default it shows changes.
+
+## The GitHub Pages theme
+
+[pages-theme/](pages-theme/) styles a GitHub Pages site to match the tour: its colours,
+type, light and dark themes, and the dithered divider, applied to ordinary Markdown.
+[pages-theme/INSTALL.txt](pages-theme/INSTALL.txt) says what to copy where and what each
+element becomes.
 
 ## Working notes
 
