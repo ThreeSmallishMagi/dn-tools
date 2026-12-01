@@ -1,6 +1,4 @@
-# dither
-
-Start by running "source aliases"
+# Dither
 
 A command-line image dithering tool. All quantization happens in *linear light*
 — light measured in proportion to actual radiant power — with the sRGB curve
@@ -11,10 +9,13 @@ the tone of the input, which is the one property everything else here serves.
 Supports multi-level output, blue-noise masks, and averaging over several
 dithered frames.
 
+Start by running "source aliases"
+
 ## Documentation
 
 | | |
 |---|---|
+| [dither-tour-built.html](dither-tour.built.html) | *What's new in this release?* An illustrated overview of the new features in the grain mask release. |
 | [doc/GLOSSARY.md](doc/GLOSSARY.md) | Every term of art in one alphabetical list. **Start here if a word below is unfamiliar** — this file is where each is defined, and the others link to it rather than redefining. |
 | [doc/DESIGN.md](doc/DESIGN.md) | What the program is, what it has to get right, and why each part is shaped the way it is. Carries the [References](doc/DESIGN.md#references) — every paper and web source the implementation draws on. |
 | [doc/ARCHITECTURE.md](doc/ARCHITECTURE.md) | The module map, the load-bearing abstractions, and the record of structural problems and what has been done about them. |
